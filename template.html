@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Wednesday Movie Night Hub</title>
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --bg-elev: #141821;
+      --bg-elev-2: #1b202c;
+      --border: #262c3b;
+      --text: #eef1f6;
+      --muted: #98a2b3;
+      --gold: #e6aa3e;
+      --gold-soft: rgba(230, 170, 62, 0.14);
+      --green: #38c994;
+      --green-soft: rgba(56, 201, 148, 0.13);
+      --red: #f06a6a;
+      --red-soft: rgba(240, 106, 106, 0.14);
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(230,170,62,0.09), transparent 60%), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 64px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(145deg, #f3be5a, #c9861b);
+      color: #111; display: grid; place-items: center; font-size: 20px; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(230, 170, 62, 0.28);
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.01em; }
+    .brand .sub { font-size: 0.8rem; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    }
+    .pill.gold { border-color: rgba(230,170,62,0.45); background: var(--gold-soft); color: #f6cf7f; }
+    .pill.green { border-color: rgba(56,201,148,0.4); background: var(--green-soft); color: #7be3bc; }
+    .pill.red { border-color: rgba(240,106,106,0.45); background: var(--red-soft); color: #ff9d9d; }
+    .pill.muted { color: var(--muted); }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-elev);
+      color: var(--text); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: var(--gold); background: var(--bg-elev-2); }
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding: 14px 0 6px;
+      scrollbar-width: none; position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(180deg, var(--bg) 78%, rgba(12,14,19,0));
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-elev);
+      color: var(--muted); padding: 9px 15px; border-radius: 10px; font-weight: 650;
+      font-size: 0.88rem; white-space: nowrap; transition: all 0.15s;
+    }
+    .tab:hover { color: var(--text); border-color: #394258; }
+    .tab.active {
+      color: #111; background: var(--gold); border-color: var(--gold);
+      box-shadow: 0 4px 14px rgba(230, 170, 62, 0.25);
+    }
+    .panel { display: none; margin-top: 12px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; }
+    .card h3 { margin: 0 0 8px; font-size: 0.94rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .hero {
+      background: linear-gradient(135deg, rgba(230,170,62,0.14), rgba(20,24,33,0.96) 55%), var(--bg-elev);
+      border-color: rgba(230,170,62,0.38); margin-bottom: 16px;
+    }
+    .hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .hero-title { margin: 6px 0 4px; font-size: clamp(1.5rem, 3.2vw, 2.2rem); line-height: 1.15; }
+    .hero-meta { color: var(--muted); font-size: 0.92rem; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+    .kpi { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .val { font-size: 1.45rem; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi .val.gold { color: var(--gold); }
+    .score-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 56px; padding: 4px 10px; border-radius: 10px;
+      font-weight: 800; font-family: var(--mono); font-size: 0.92rem;
+      background: var(--gold-soft); color: #f6cf7f; border: 1px solid rgba(230,170,62,0.35);
+    }
+    .score-badge.big { font-size: 1.5rem; padding: 8px 14px; }
+    .score-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(38,44,59,0.7); }
+    th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    input[type="search"], select {
+      background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.88rem; outline: none;
+    }
+    input[type="search"] { flex: 1 1 220px; min-width: 180px; }
+    input[type="search"]:focus, select:focus { border-color: var(--gold); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      cursor: pointer; border: 1px solid var(--border); background: var(--bg-elev-2);
+      color: var(--muted); padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+    .chip.active { background: var(--gold-soft); border-color: rgba(230,170,62,0.55); color: #f6cf7f; }
+    .progress-bar { height: 10px; background: var(--bg-elev-2); border-radius: 999px; overflow: hidden; margin: 8px 0 14px; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #c9861b, #f3be5a); transition: width 0.25s; }
+    .bounty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+    .bounty-card {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .bounty-card.claimed { border-color: rgba(230,170,62,0.42); background: linear-gradient(160deg, rgba(230,170,62,0.09), var(--bg-elev)); }
+    .bounty-card .b-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .bounty-card .b-title { font-weight: 750; font-size: 0.96rem; }
+    .bounty-card .b-cat { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .bounty-card .b-desc { font-size: 0.84rem; color: #c7ceda; }
+    .bounty-card .b-claim { margin-top: auto; padding-top: 8px; border-top: 1px dashed rgba(230,170,62,0.3); font-size: 0.82rem; color: #f6cf7f; }
+    .movie-row { cursor: pointer; transition: background 0.12s; }
+    .movie-row:hover { background: var(--bg-elev-2); }
+    .movie-detail td { background: rgba(12,14,19,0.55); padding: 12px 14px; font-size: 0.85rem; }
+    .award-card { background: var(--bg-elev-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+    .award-card .a-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; }
+    .award-card .a-win { font-size: 1rem; font-weight: 750; margin-top: 4px; }
+    .award-card .a-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 34px; gap: 10px; align-items: center; margin: 6px 0; font-size: 0.84rem; }
+    .bar-track { height: 8px; background: var(--bg-elev-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 999px; }
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      z-index: 50; padding: 20px; overflow-y: auto; align-items: center; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 640px; width: 100%; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+    .modal ul { padding-left: 18px; color: #d0d7e2; font-size: 0.9rem; }
+    .modal li { margin-bottom: 6px; }
+    footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 0.78rem; }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 12px 0; }
+    .check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .wrap { padding: 12px 12px 48px; }
+      .card { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">M</div>
+        <div>
+          <h1>Wednesday Movie Night</h1>
+          <div class="sub" id="schedule-sub">Wednesdays · Doors 6:30 PM · Movie 7:00 PM</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill gold" id="bounty-pill">2027 Bounties: 0/30 Open</span>
+        <button class="btn" id="rules-btn" type="button">Rules &amp; What Counts</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Movie Night Sections">
+      <button class="tab active" data-tab="next" role="tab" aria-selected="true">Next Up</button>
+      <button class="tab" data-tab="bounties" role="tab" aria-selected="false">2027 Bounties</button>
+      <button class="tab" data-tab="watched" role="tab" aria-selected="false">Watched Archive</button>
+      <button class="tab" data-tab="stats" role="tab" aria-selected="false">Stats &amp; Awards</button>
+    </nav>
+
+    <section class="panel active" id="panel-next" role="tabpanel"></section>
+    <section class="panel" id="panel-bounties" role="tabpanel"></section>
+    <section class="panel" id="panel-watched" role="tabpanel"></section>
+    <section class="panel" id="panel-stats" role="tabpanel"></section>
+
+    <footer id="site-footer"></footer>
+  </div>
+
+  <div class="modal-bg" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2 id="rules-title" style="margin:0;">Movie Night Rules (2027)</h2>
+        <button class="btn" id="rules-close" type="button">Close</button>
+      </div>
+      <div id="rules-body" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script id="movie-night-data" type="application/json">__MOVIE_NIGHT_DATA__</script>
+  <script>
+  (() => {
+    const DATA = JSON.parse(document.getElementById("movie-night-data").textContent);
+
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+    const fmtScore = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "Unrated" : Number(v).toFixed(2);
+    const imdbUrl = (id, title, year) => id
+      ? `https://www.imdb.com/title/${encodeURIComponent(id)}/`
+      : `https://www.imdb.com/find/?q=${encodeURIComponent([title, year].filter(Boolean).join(" "))}`;
+    const lbUrl = (title, year) =>
+      `https://letterboxd.com/search/${encodeURIComponent([title, year].filter(Boolean).join(" "))}/`;
+
+    // Header & footer
+    const s = DATA.schedule || {};
+    document.getElementById("schedule-sub").textContent =
+      `${s.day || "Wednesday"}s · Doors ${s.doors_time || "6:30 PM"} · Movie ${s.start_time || "7:00 PM"}`;
+    const b27 = DATA.bounties_2027 || { open_count: 0, total: 0, claimed_count: 0, bounties: [], leaderboard: [] };
+    document.getElementById("bounty-pill").textContent =
+      `${b27.season || "2027"} Bounties: ${b27.open_count}/${b27.total} Open`;
+    document.getElementById("site-footer").textContent =
+      `Updated ${DATA.generated_at} · Unlisted group hub (first names & movie ratings only).`;
+
+    // Rules modal
+    const rules = DATA.rules || {};
+    document.getElementById("rules-body").innerHTML = `
+      <h3>Schedule</h3>
+      <ul>
+        <li><strong>${esc(s.day)}s</strong> — doors ${esc(s.doors_time)}, movie starts ${esc(s.start_time)}.</li>
+        <li>Worknight runtime target: <strong>&le; ${esc(s.runtime_target_min)} min</strong> (flag anything longer in advance).</li>
+      </ul>
+      <h3>Rotation Queue</h3>
+      <ul>
+        <li>Every night you attend and rate earns <strong>+1 credit</strong>. Bringing a movie resets your credits to <strong>0</strong>.</li>
+        <li><strong>Priority Debuts</strong> are attendees who haven&rsquo;t brought their first movie yet.</li>
+        <li>Ties in the Regular Rotation break by longest time since last pick.</li>
+      </ul>
+      <h3>${esc(rules.bounty_season || "2027")} Bounty Board</h3>
+      <ul>
+        <li>Optional, first-come, one-and-done for the season (max <strong>${esc(rules.max_bounties_per_movie || 1)} bounty per movie</strong>).</li>
+        <li>Flat <strong>${esc(rules.points_per_bounty || 1)} pt</strong> per bounty. Most claimed wins the <strong>Bounty Hunter</strong> trophy.</li>
+        <li>Tie-breaker: <strong>${esc(rules.tie_breaker || "Highest average room score on bounty picks")}</strong>.</li>
+      </ul>
+      <h3>What Counts as a Movie? (Letterboxd Baseline)</h3>
+      <ul>
+        <li>${esc(rules.feature_baseline)}</li>
+        <li><strong>Excluded:</strong> ${esc(rules.excluded)}</li>
+      </ul>
+    `;
+    const modal = document.getElementById("rules-modal");
+    document.getElementById("rules-btn").onclick = () => modal.classList.add("open");
+    document.getElementById("rules-close").onclick = () => modal.classList.remove("open");
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+    // Tabs
+    const tabBtns = [...document.querySelectorAll(".tab")];
+    tabBtns.forEach((btn) => btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      tabBtns.forEach((b) => {
+        const active = b.dataset.tab === target;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      document.querySelectorAll(".panel").forEach((p) => {
+        p.classList.toggle("active", p.id === `panel-${target}`);
+      });
+    }));
+
+    // Tab 1: Next Up
+    function renderNext() {
+      const nxt = DATA.next_screening || {};
+      const latest = DATA.latest_screening;
+      const q = DATA.queue || { priority_queue: [], regular_queue: [] };
+      const isTbd = !nxt.movie || String(nxt.movie).trim().toUpperCase() === "TBD";
+      const rt = nxt.runtime_min ? Number(nxt.runtime_min) : null;
+      const rtPill = rt
+        ? `<span class="pill ${rt > (s.runtime_target_min || 130) ? "red" : "green"}">${esc(rt)} min${rt > (s.runtime_target_min || 130) ? " (Long)" : ""}</span>`
+        : "";
+      const bountyPill = nxt.bounty_title
+        ? `<span class="pill gold">Bounty: ${esc(nxt.bounty_title)}</span>`
+        : "";
+      const links = isTbd ? "" : `
+        <a class="pill" href="${imdbUrl(nxt.imdb_id, nxt.movie, nxt.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
+        <a class="pill" href="${lbUrl(nxt.movie, nxt.year)}" target="_blank" rel="noopener noreferrer">Letterboxd &nearr;</a>
+      `;
+
+      const prioRows = (q.priority_queue || []).map((p) => `
+        <tr><td><strong>${esc(p.name)}</strong></td><td><span class="pill gold">Pending 1st Pick</span></td><td class="num">${esc(p.credits)}</td></tr>
+      `).join("");
+      const regRows = (q.regular_queue || []).map((r, i) => `
+        <tr><td class="num">${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td class="num">${esc(r.credits)}</td><td>${esc(r.last_picked)}</td></tr>
+      `).join("");
+
+      const latestHtml = latest ? `
+        <div class="card">
+          <h2>Latest Screening</h2>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:1.25rem;font-weight:800;">${esc(latest.title)} ${latest.year ? `<span style="color:var(--muted);font-weight:500;">(${esc(latest.year)})</span>` : ""}</div>
+              <div style="color:var(--muted);font-size:0.86rem;margin-top:3px;">
+                ${esc(latest.date)} &middot; Pick: <strong>${esc(latest.picker || "Group")}</strong>
+                ${latest.bounty_title ? ` &middot; <span class="pill gold" style="padding:2px 8px;font-size:0.72rem;">${esc(latest.bounty_title)}</span>` : ""}
+              </div>
+            </div>
+            <span class="score-badge big">${fmtScore(latest.avg)}</span>
+          </div>
+          <div class="score-pills">
+            ${Object.entries(latest.ratings || {}).map(([name, sc]) =>
+              `<span class="pill">${esc(name)}: <strong>${esc(sc)}</strong></span>`).join("")}
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="pill" href="${imdbUrl(latest.imdb_id, latest.title, latest.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
+            <a class="pill" href="${lbUrl(latest.title, latest.year)}" target="_blank" rel="noopener noreferrer">Letterboxd &nearr;</a>
+          </div>
+        </div>
+      ` : "";
+
+      document.getElementById("panel-next").innerHTML = `
+        <div class="card hero">
+          <div class="hero-top">
+            <div>
+              <span class="pill gold">${esc(s.day)} &middot; ${esc(nxt.date || "TBD")} &middot; Doors ${esc(s.doors_time)} / Start ${esc(s.start_time)}</span>
+              <h2 class="hero-title">${isTbd ? "Pick Pending" : esc(nxt.movie) + (nxt.year ? ` (${esc(nxt.year)})` : "")}</h2>
+              <div class="hero-meta">
+                <span>Picker: <strong style="color:var(--text);">${esc(nxt.picker || "TBD")}</strong></span>
+                ${rtPill} ${bountyPill} ${links}
+              </div>
+              ${nxt.note ? `<p style="margin:10px 0 0;color:#d6dce6;font-size:0.92rem;">${esc(nxt.note)}</p>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Regular Rotation Queue</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th class="num">#</th><th>Person</th><th class="num">Credits</th><th>Last Picked</th></tr></thead>
+                <tbody>${regRows || '<tr><td colspan="4" class="empty">No entries yet.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            ${latestHtml}
+            <div class="card">
+              <h2>Priority Queue (Debut Picks)</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Person</th><th>Status</th><th class="num">Credits</th></tr></thead>
+                  <tbody>${prioRows || '<tr><td colspan="3" class="empty">Everyone has picked!</td></tr>'}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    // Tab 2: 2027 Bounties
+    let bStatus = "all";
+    let bCat = "All";
+    let bQuery = "";
+    const categories = ["All", ...new Set((b27.bounties || []).map((b) => b.category))];
+
+    function renderBounties() {
+      const pct = b27.total > 0 ? Math.round((b27.claimed_count / b27.total) * 100) : 0;
+      const filtered = (b27.bounties || []).filter((b) => {
+        if (bStatus !== "all" && b.status !== bStatus) return false;
+        if (bCat !== "All" && b.category !== bCat) return false;
+        if (bQuery) {
+          const hay = `${b.title} ${b.criteria} ${b.category} ${b.claimed_by || ""} ${b.movie || ""}`.toLowerCase();
+          if (!hay.includes(bQuery)) return false;
+        }
+        return true;
+      });
+      const leaderRows = (b27.leaderboard || []).map((h, i) => `
+        <tr>
+          <td class="num">${i + 1}</td>
+          <td><strong>${esc(h.picker)}</strong></td>
+          <td class="num">${esc(h.points)}</td>
+          <td class="num">${h.avg_rating !== null ? fmtScore(h.avg_rating) : "Unrated"}</td>
+          <td>${esc((h.bounties || []).map((x) => x.title).join(", "))}</td>
+        </tr>
+      `).join("");
+
+      const cards = filtered.map((b) => `
+        <article class="bounty-card ${b.status === "claimed" ? "claimed" : ""}">
+          <div class="b-head">
+            <div>
+              <div class="b-cat">${esc(b.category)}</div>
+              <div class="b-title">${esc(b.title)}</div>
+            </div>
+            <span class="pill ${b.status === "claimed" ? "gold" : "green"}">${b.status === "claimed" ? "Claimed" : "Open"}</span>
+          </div>
+          <div class="b-desc">${esc(b.criteria)}</div>
+          ${b.status === "claimed" ? `
+            <div class="b-claim">
+              <strong>${esc(b.claimed_by)}</strong> &mdash; ${esc(b.movie)}
+              <div style="color:var(--muted);font-size:0.76rem;margin-top:2px;">${esc(b.date)}${b.rating !== null ? ` &middot; ${fmtScore(b.rating)}/10` : ""}</div>
+            </div>` : ""}
+        </article>
+      `).join("");
+
+      document.getElementById("panel-bounties").innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <h2 style="margin:0;">${esc(b27.season || "2027")} Bounty Board (${esc(b27.claimed_count)} / ${esc(b27.total)} Claimed)</h2>
+            <span class="pill muted">1 per movie &middot; First-come &middot; Tie-break: Avg Score</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div class="controls">
+            <input type="search" id="b-search" placeholder="Filter bounties..." value="${esc(bQuery)}" />
+            <select id="b-status" aria-label="Bounty status">
+              <option value="all" ${bStatus === "all" ? "selected" : ""}>All (${b27.total})</option>
+              <option value="open" ${bStatus === "open" ? "selected" : ""}>Open (${b27.open_count})</option>
+              <option value="claimed" ${bStatus === "claimed" ? "selected" : ""}>Claimed (${b27.claimed_count})</option>
+            </select>
+          </div>
+          <div class="chips">
+            ${categories.map((c) => `<button type="button" class="chip ${bCat === c ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}
+          </div>
+          <div class="bounty-grid">${cards || '<div class="empty">No bounties match that filter.</div>'}</div>
+        </div>
+        <div class="card">
+          <h2>Bounty Hunter Leaderboard</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th class="num">#</th><th>Picker</th><th class="num">Points</th><th class="num">Avg Rating</th><th>Claimed Bounties</th></tr></thead>
+              <tbody>${leaderRows || '<tr><td colspan="5" class="empty">Season starts Jan 6, 2027 &mdash; board is wide open!</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("b-search").addEventListener("input", (e) => { bQuery = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; renderBounties(); const el = document.getElementById("b-search"); el.focus(); el.setSelectionRange(pos, pos); });
+      document.getElementById("b-status").addEventListener("change", (e) => { bStatus = e.target.value; renderBounties(); });
+      document.querySelectorAll("#panel-bounties .chip").forEach((c) => c.addEventListener("click", () => { bCat = c.dataset.cat; renderBounties(); }));
+    }
+
+    // Tab 3: Watched Archive
+    let wQuery = "";
+    let wYear = "all";
+    let wSort = "date_desc";
+    let wIncludeLegacy = true;
+    const expandedMovies = new Set();
+
+    function renderWatched() {
+      const tracked = (DATA.movies || []).map((m) => ({ ...m, source: "tracked" }));
+      const legacy = wIncludeLegacy ? (DATA.legacy_watched || []).map((l) => ({
+        title: l.title, picker: l.picker, date: "", year: "", director: "", genre: "", avg: null, turnout: 0, ratings: {}, source: "legacy"
+      })) : [];
+      let rows = [...tracked, ...(wYear === "all" ? legacy : [])].filter((m) => {
+        if (wYear !== "all" && !String(m.date || "").startsWith(wYear)) return false;
+        if (wQuery) {
+          const hay = `${m.title} ${m.picker || ""} ${m.director || ""} ${m.genre || ""} ${m.year || ""} ${m.bounty_title || ""}`.toLowerCase();
+          if (!hay.includes(wQuery)) return false;
+        }
+        return true;
+      });
+      rows.sort((a, b) => {
+        if (a.source !== b.source) return a.source === "tracked" ? -1 : 1;
+        if (wSort === "date_desc") return (b.date || "").localeCompare(a.date || "");
+        if (wSort === "date_asc") return (a.date || "").localeCompare(b.date || "");
+        if (wSort === "avg_desc") return (b.avg ?? -1) - (a.avg ?? -1);
+        if (wSort === "avg_asc") return (a.avg ?? 99) - (b.avg ?? 99);
+        return a.title.localeCompare(b.title);
+      });
+
+      const bodyHtml = rows.map((m, idx) => {
+        const key = `${m.source}-${m.date}-${m.title}`;
+        const isOpen = expandedMovies.has(key);
+        const isLegacy = m.source === "legacy";
+        const mainRow = `
+          <tr class="${isLegacy ? "" : "movie-row"}" data-key="${esc(key)}">
+            <td>${isLegacy ? '<span class="pill muted" style="padding:2px 7px;font-size:0.7rem;">Legacy</span>' : esc(m.date)}</td>
+            <td><strong>${esc(m.title)}</strong>${m.year ? ` <span style="color:var(--muted);">(${esc(m.year)})</span>` : ""}${m.bounty_title ? ` <span class="pill gold" style="padding:1px 7px;font-size:0.68rem;">${esc(m.bounty_title)}</span>` : ""}</td>
+            <td>${esc(m.picker || "Group")}</td>
+            <td class="num">${isLegacy ? "&mdash;" : `<span class="score-badge">${fmtScore(m.avg)}</span>`}</td>
+            <td class="num">${isLegacy ? "&mdash;" : esc(m.turnout)}</td>
+          </tr>
+        `;
+        if (!isOpen || isLegacy) return mainRow;
+        const ratingsPills = Object.entries(m.ratings || {}).map(([n, sc]) => `<span class="pill">${esc(n)}: <strong>${esc(sc)}</strong></span>`).join("");
+        return mainRow + `
+          <tr class="movie-detail"><td colspan="5">
+            <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;">
+              <div>
+                <div><strong>Director:</strong> ${esc(m.director || "Unknown")} &nbsp;&middot;&nbsp; <strong>Genre:</strong> ${esc(m.genre || "Unknown")}</div>
+                <div class="score-pills" style="margin-top:8px;">${ratingsPills || '<span class="muted">No ballots logged.</span>'}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="pill" href="${imdbUrl(m.imdb_id, m.title, m.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
+                <a class="pill" href="${lbUrl(m.title, m.year)}" target="_blank" rel="noopener noreferrer">Letterboxd &nearr;</a>
+              </div>
+            </div>
+          </td></tr>
+        `;
+      }).join("");
+
+      document.getElementById("panel-watched").innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h2 style="margin:0;">Watched Archive (&ldquo;Did We Watch It?&rdquo;)</h2>
+            <span class="pill muted">${rows.length} shown</span>
+          </div>
+          <div class="controls">
+            <input type="search" id="w-search" placeholder="Search title, picker, director, genre..." value="${esc(wQuery)}" />
+            <select id="w-year" aria-label="Filter year">
+              <option value="all" ${wYear === "all" ? "selected" : ""}>All Years</option>
+              <option value="2027" ${wYear === "2027" ? "selected" : ""}>2027</option>
+              <option value="2026" ${wYear === "2026" ? "selected" : ""}>2026</option>
+            </select>
+            <select id="w-sort" aria-label="Sort movies">
+              <option value="date_desc" ${wSort === "date_desc" ? "selected" : ""}>Newest First</option>
+              <option value="date_asc" ${wSort === "date_asc" ? "selected" : ""}>Oldest First</option>
+              <option value="avg_desc" ${wSort === "avg_desc" ? "selected" : ""}>Highest Rated</option>
+              <option value="avg_asc" ${wSort === "avg_asc" ? "selected" : ""}>Lowest Rated</option>
+              <option value="title" ${wSort === "title" ? "selected" : ""}>Title A&ndash;Z</option>
+            </select>
+            <label class="check-label"><input type="checkbox" id="w-legacy" ${wIncludeLegacy ? "checked" : ""} /> Include pre-tracker picks</label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Movie</th><th>Picker</th><th class="num">Avg</th><th class="num">Room</th></tr></thead>
+              <tbody>${bodyHtml || '<tr><td colspan="5" class="empty">No matches &mdash; safe to bring!</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("w-search").addEventListener("input", (e) => { wQuery = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; renderWatched(); const el = document.getElementById("w-search"); el.focus(); el.setSelectionRange(pos, pos); });
+      document.getElementById("w-year").addEventListener("change", (e) => { wYear = e.target.value; renderWatched(); });
+      document.getElementById("w-sort").addEventListener("change", (e) => { wSort = e.target.value; renderWatched(); });
+      document.getElementById("w-legacy").addEventListener("change", (e) => { wIncludeLegacy = e.target.checked; renderWatched(); });
+      document.querySelectorAll("#panel-watched .movie-row").forEach((tr) => tr.addEventListener("click", () => {
+        const k = tr.dataset.key;
+        if (expandedMovies.has(k)) expandedMovies.delete(k); else expandedMovies.add(k);
+        renderWatched();
+      }));
+    }
+    // Tab 4: Stats & Awards
+    let sKey = "2026";
+    if ((DATA.seasons?.["2027"]?.summary?.rated_screenings || 0) > 0) sKey = "2027";
+
+    function awardCard(label, title, sub) {
+      if (!title) return "";
+      return `<div class="award-card"><div class="a-label">${esc(label)}</div><div class="a-win">${esc(title)}</div>${sub ? `<div class="a-sub">${esc(sub)}</div>` : ""}</div>`;
+    }
+
+    function renderStats() {
+      const bundle = DATA.seasons?.[sKey] || DATA.seasons?.["2026"] || DATA.seasons?.["all"];
+      const sm = bundle.summary || {};
+      const aw = bundle.awards || {};
+      const pickRows = (bundle.pickers || []).map((p, i) => `
+        <tr>
+          <td class="num">${p.qualified ? i + 1 : "&mdash;"}</td>
+          <td><strong>${esc(p.picker)}</strong>${p.qualified ? "" : ' <span class="pill muted" style="padding:1px 6px;font-size:0.68rem;">&lt;3</span>'}</td>
+          <td class="num">${esc(p.picks)}</td>
+          <td class="num"><span class="score-badge">${fmtScore(p.avg_received)}</span></td>
+          <td>${esc(p.best_movie)} (${esc(p.best_score)})</td>
+        </tr>
+      `).join("");
+      const critRows = (bundle.critics || []).map((c, i) => `
+        <tr>
+          <td class="num">${c.qualified ? i + 1 : "&mdash;"}</td>
+          <td><strong>${esc(c.critic)}</strong>${c.qualified ? "" : ' <span class="pill muted" style="padding:1px 6px;font-size:0.68rem;">&lt;3</span>'}</td>
+          <td class="num">${esc(c.reviews)}</td>
+          <td class="num">${fmtScore(c.avg_given)}</td>
+          <td class="num">${Number(c.stdev || 0).toFixed(2)}</td>
+        </tr>
+      `).join("");
+      const attRows = (bundle.attendance || []).map((a) => `
+        <tr>
+          <td><strong>${esc(a.name)}</strong></td>
+          <td class="num">${esc(a.total_presence)}</td>
+          <td class="num">${esc(a.reviews_cast)}</td>
+          <td class="num">${esc(a.movies_picked)}</td>
+          <td class="num">${esc(a.attendance_rate)}%</td>
+        </tr>
+      `).join("");
+      const debutRows = (bundle.debuts || []).map((d) => `
+        <tr><td><strong>${esc(d.picker)}</strong></td><td>${esc(d.movie)}</td><td>${esc(d.date)}</td><td class="num">${fmtScore(d.rating)}</td></tr>
+      `).join("");
+      const maxG = Math.max(1, ...(bundle.genres || []).map((g) => g.count));
+      const genreBars = (bundle.genres || []).map((g) => `
+        <div class="bar-row">
+          <div>${esc(g.genre)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((g.count / maxG) * 100)}%"></div></div>
+          <div class="num" style="text-align:right;color:var(--muted);">${esc(g.count)}</div>
+        </div>
+      `).join("");
+
+      const awardCards = [
+        awardCard("Best Movie", aw.highest_rated_movie?.title, aw.highest_rated_movie ? `${fmtScore(aw.highest_rated_movie.avg)}/10 · ${aw.highest_rated_movie.picker}` : ""),
+        awardCard("Worst Movie", aw.lowest_rated_movie?.title, aw.lowest_rated_movie ? `${fmtScore(aw.lowest_rated_movie.avg)}/10 · ${aw.lowest_rated_movie.picker}` : ""),
+        awardCard("Most Attendance (No Hosts)", aw.most_attendance?.name, aw.most_attendance ? `${aw.most_attendance.total_presence} nights (${aw.most_attendance.attendance_rate}%)` : ""),
+        awardCard("Best Taste (3+ Picks)", aw.best_taste?.picker, aw.best_taste ? `${fmtScore(aw.best_taste.avg_received)} avg (${aw.best_taste.picks} picks)` : ""),
+        awardCard("Worst Taste (3+ Picks)", aw.worst_taste?.picker, aw.worst_taste ? `${fmtScore(aw.worst_taste.avg_received)} avg (${aw.worst_taste.picks} picks)` : ""),
+        awardCard("Easiest Critic (10+ Rev)", aw.easiest_critic?.critic, aw.easiest_critic ? `${fmtScore(aw.easiest_critic.avg_given)} avg` : ""),
+        awardCard("Hardest Critic (10+ Rev)", aw.hardest_critic?.critic, aw.hardest_critic ? `${fmtScore(aw.hardest_critic.avg_given)} avg` : ""),
+        awardCard("The Hive Mind", aw.hive_mind?.critic, aw.hive_mind ? `MAD ${Number(aw.hive_mind.mean_abs_dev).toFixed(2)}` : ""),
+        awardCard("Bounty Hunter", aw.bounty_hunter?.picker, aw.bounty_hunter ? `${aw.bounty_hunter.points} bounties${aw.bounty_hunter.avg_rating !== null ? ` · ${fmtScore(aw.bounty_hunter.avg_rating)} avg` : ""}` : ""),
+        awardCard("Franchise Award", aw.franchise_award?.picker, aw.franchise_award ? `${aw.franchise_award.franchise_picks}/${aw.franchise_award.total_picks} picks` : ""),
+        awardCard("Time Traveler", aw.time_traveler?.picker, aw.time_traveler ? `${Number(aw.time_traveler.avg_year).toFixed(1)} avg yr` : ""),
+        awardCard("Most Polarizing", aw.controversial_movie?.title, aw.controversial_movie ? `StDev ${Number(aw.controversial_movie.stdev).toFixed(2)}` : ""),
+        awardCard("Group Consensus", aw.consensus_movie?.title, aw.consensus_movie ? `StDev ${Number(aw.consensus_movie.stdev).toFixed(2)}` : ""),
+        awardCard("Biggest Turnout", aw.box_office_screening?.title, aw.box_office_screening ? `${aw.box_office_screening.turnout} people (${aw.box_office_screening.date})` : ""),
+        awardCard("Iron Streak", aw.iron_streak?.name, aw.iron_streak ? `${aw.iron_streak.max_streak} straight nights` : "")
+      ].filter(Boolean).join("");
+
+      document.getElementById("panel-stats").innerHTML = `
+        <div class="chips" style="margin-bottom:14px;">
+          ${["2027", "2026", "all"].map((k) => `<button type="button" class="chip ${sKey === k ? "active" : ""}" data-skey="${k}">${k === "all" ? "All Time" : k}</button>`).join("")}
+        </div>
+        <div class="grid-kpis">
+          <div class="kpi"><div class="label">Screenings</div><div class="val">${esc(sm.rated_screenings ?? 0)}</div></div>
+          <div class="kpi"><div class="label">Ballots Cast</div><div class="val">${esc(sm.total_ballots ?? 0)}</div></div>
+          <div class="kpi"><div class="label">Mean Score</div><div class="val gold">${sm.mean_score ? fmtScore(sm.mean_score) : "&mdash;"}</div></div>
+          <div class="kpi"><div class="label">Median Score</div><div class="val">${sm.median_score ? Number(sm.median_score).toFixed(1) : "&mdash;"}</div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <h2>${esc(bundle.label)} Awards Snapshot</h2>
+          ${awardCards ? `<div class="grid-3">${awardCards}</div>` : '<div class="empty">No rated screenings in this season yet.</div>'}
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <h2>Picker Leaderboard</h2>
+            <div class="table-wrap"><table>
+              <thead><tr><th class="num">#</th><th>Picker</th><th class="num">Picks</th><th class="num">Avg</th><th>Top Pick</th></tr></thead>
+              <tbody>${pickRows || '<tr><td colspan="5" class="empty">No picks yet.</td></tr>'}</tbody>
+            </table></div>
+          </div>
+          <div class="card">
+            <h2>Critic Profile</h2>
+            <div class="table-wrap"><table>
+              <thead><tr><th class="num">#</th><th>Critic</th><th class="num">Rev</th><th class="num">Avg</th><th class="num">StDev</th></tr></thead>
+              <tbody>${critRows || '<tr><td colspan="5" class="empty">No reviews yet.</td></tr>'}</tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Attendance Standings</h2>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Name</th><th class="num">Nights</th><th class="num">Rated</th><th class="num">Picked</th><th class="num">%</th></tr></thead>
+              <tbody>${attRows || '<tr><td colspan="5" class="empty">No attendance yet.</td></tr>'}</tbody>
+            </table></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="card">
+              <h2>Top Genres</h2>
+              ${genreBars || '<div class="empty">No genre data yet.</div>'}
+            </div>
+            <div class="card">
+              <h2>Debut Picks</h2>
+              <div class="table-wrap"><table>
+                <thead><tr><th>Picker</th><th>Movie</th><th>Date</th><th class="num">Avg</th></tr></thead>
+                <tbody>${debutRows || '<tr><td colspan="4" class="empty">No debuts in this period.</td></tr>'}</tbody>
+              </table></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll("#panel-stats .chip").forEach((c) => c.addEventListener("click", () => { sKey = c.dataset.skey; renderStats(); }));
+    }
+
+    renderNext();
+    renderBounties();
+    renderWatched();
+    renderStats();
+  })();
+  </script>
+</body>
+</html>
