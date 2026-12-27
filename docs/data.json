@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27 18:29 UTC",
+  "generated_at": "2026-12-27 18:31 UTC",
   "hub_url": "https://fuzzysaurusrex.github.io/movie-night/",
   "schedule": {
     "day": "Wednesday",
@@ -16,7 +16,7 @@
     "excluded": "No documentaries, TV series/episodes/mini-series, stand-up specials, recorded stage plays/concerts, or recap/compilation films."
   },
   "next_screening": {
-    "date": "2027-01-06",
+    "date": "2027-01-13",
     "picker": "Jake",
     "movie": "TBD",
     "year": "",
