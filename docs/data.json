@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27 17:47 UTC",
+  "generated_at": "2026-12-27 18:29 UTC",
   "hub_url": "https://fuzzysaurusrex.github.io/movie-night/",
   "schedule": {
     "day": "Wednesday",
@@ -17,13 +17,13 @@
   },
   "next_screening": {
     "date": "2027-01-06",
-    "picker": "Kyle",
+    "picker": "Jake",
     "movie": "TBD",
     "year": "",
     "runtime_min": null,
     "imdb_id": "",
     "bounty_claim": "",
-    "note": "First Wednesday Movie Night of 2027! 2027 Bounty Board is live.",
+    "note": "First Wednesday Movie Night of 2027! Jake kicks off the season, then back to normal credit rotation. 2027 Bounty Board is live.",
     "bounty_title": ""
   },
   "latest_screening": {
