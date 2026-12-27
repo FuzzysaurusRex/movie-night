@@ -180,7 +180,6 @@ def build_payload(
         "queue": engine.calculate_queue(),
         "bounties_2027": bounties_2027,
         "movies": movies,
-        "legacy_watched": engine.get_legacy_watched(),
         "seasons": {
             "2027": _build_season_bundle(engine, "2027"),
             "2026": _build_season_bundle(engine, "2026"),
@@ -234,7 +233,7 @@ def main() -> int:
     b = payload["bounties_2027"]
     print(
         f"Built {args.docs_dir}/index.html | {len(payload['movies'])} screenings | "
-        f"{len(payload['legacy_watched'])} legacy picks | 2027 bounties: {b['claimed_count']}/{b['total']} claimed"
+        f"2027 bounties: {b['claimed_count']}/{b['total']} claimed"
     )
     return 0
 

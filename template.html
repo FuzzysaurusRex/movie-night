@@ -459,15 +459,10 @@
     let wQuery = "";
     let wYear = "all";
     let wSort = "date_desc";
-    let wIncludeLegacy = true;
     const expandedMovies = new Set();
 
     function renderWatched() {
-      const tracked = (DATA.movies || []).map((m) => ({ ...m, source: "tracked" }));
-      const legacy = wIncludeLegacy ? (DATA.legacy_watched || []).map((l) => ({
-        title: l.title, picker: l.picker, date: "", year: "", director: "", genre: "", avg: null, turnout: 0, ratings: {}, source: "legacy"
-      })) : [];
-      let rows = [...tracked, ...(wYear === "all" ? legacy : [])].filter((m) => {
+      let rows = [...(DATA.movies || [])].filter((m) => {
         if (wYear !== "all" && !String(m.date || "").startsWith(wYear)) return false;
         if (wQuery) {
           const hay = `${m.title} ${m.picker || ""} ${m.director || ""} ${m.genre || ""} ${m.year || ""} ${m.bounty_title || ""}`.toLowerCase();
@@ -476,7 +471,6 @@
         return true;
       });
       rows.sort((a, b) => {
-        if (a.source !== b.source) return a.source === "tracked" ? -1 : 1;
         if (wSort === "date_desc") return (b.date || "").localeCompare(a.date || "");
         if (wSort === "date_asc") return (a.date || "").localeCompare(b.date || "");
         if (wSort === "avg_desc") return (b.avg ?? -1) - (a.avg ?? -1);
@@ -484,20 +478,19 @@
         return a.title.localeCompare(b.title);
       });
 
-      const bodyHtml = rows.map((m, idx) => {
-        const key = `${m.source}-${m.date}-${m.title}`;
+      const bodyHtml = rows.map((m) => {
+        const key = `${m.date}-${m.title}`;
         const isOpen = expandedMovies.has(key);
-        const isLegacy = m.source === "legacy";
         const mainRow = `
-          <tr class="${isLegacy ? "" : "movie-row"}" data-key="${esc(key)}">
-            <td>${isLegacy ? '<span class="pill muted" style="padding:2px 7px;font-size:0.7rem;">Legacy</span>' : esc(m.date)}</td>
+          <tr class="movie-row" data-key="${esc(key)}">
+            <td>${esc(m.date)}</td>
             <td><strong>${esc(m.title)}</strong>${m.year ? ` <span style="color:var(--muted);">(${esc(m.year)})</span>` : ""}${m.bounty_title ? ` <span class="pill gold" style="padding:1px 7px;font-size:0.68rem;">${esc(m.bounty_title)}</span>` : ""}</td>
             <td>${esc(m.picker || "Group")}</td>
-            <td class="num">${isLegacy ? "&mdash;" : `<span class="score-badge">${fmtScore(m.avg)}</span>`}</td>
-            <td class="num">${isLegacy ? "&mdash;" : esc(m.turnout)}</td>
+            <td class="num"><span class="score-badge">${fmtScore(m.avg)}</span></td>
+            <td class="num">${esc(m.turnout)}</td>
           </tr>
         `;
-        if (!isOpen || isLegacy) return mainRow;
+        if (!isOpen) return mainRow;
         const ratingsPills = Object.entries(m.ratings || {}).map(([n, sc]) => `<span class="pill">${esc(n)}: <strong>${esc(sc)}</strong></span>`).join("");
         return mainRow + `
           <tr class="movie-detail"><td colspan="5">
@@ -535,7 +528,6 @@
               <option value="avg_asc" ${wSort === "avg_asc" ? "selected" : ""}>Lowest Rated</option>
               <option value="title" ${wSort === "title" ? "selected" : ""}>Title A&ndash;Z</option>
             </select>
-            <label class="check-label"><input type="checkbox" id="w-legacy" ${wIncludeLegacy ? "checked" : ""} /> Include pre-tracker picks</label>
           </div>
           <div class="table-wrap">
             <table>
@@ -549,7 +541,6 @@
       document.getElementById("w-search").addEventListener("input", (e) => { wQuery = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; renderWatched(); const el = document.getElementById("w-search"); el.focus(); el.setSelectionRange(pos, pos); });
       document.getElementById("w-year").addEventListener("change", (e) => { wYear = e.target.value; renderWatched(); });
       document.getElementById("w-sort").addEventListener("change", (e) => { wSort = e.target.value; renderWatched(); });
-      document.getElementById("w-legacy").addEventListener("change", (e) => { wIncludeLegacy = e.target.checked; renderWatched(); });
       document.querySelectorAll("#panel-watched .movie-row").forEach((tr) => tr.addEventListener("click", () => {
         const k = tr.dataset.key;
         if (expandedMovies.has(k)) expandedMovies.delete(k); else expandedMovies.add(k);

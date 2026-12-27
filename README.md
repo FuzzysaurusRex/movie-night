@@ -5,7 +5,7 @@ Static web hub for **Wednesday Movie Night** (doors 6:30 PM, movie 7:00 PM), gen
 - **Rotation Queue** (Priority debuts + regular credit queue)
 - **Next Screening** & **Latest Recap**
 - **2027 Bounty Board** (30 first-come bounties, 1 pt each, room-avg tie-breaker)
-- **Watched Archive** ("Did We Watch It?" search including legacy pre-tracker picks)
+- **Watched Archive** ("Did We Watch It?" search across all tracked screenings)
 - **Season Stats & Awards** (`2027`, `2026`, `All Time`)
 
 ## Privacy

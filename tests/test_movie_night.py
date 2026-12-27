@@ -249,7 +249,9 @@ class MovieNightTestCase(unittest.TestCase):
         self.assertNotIn("@", data_text)
         self.assertIn("noindex, nofollow", html_text)
         self.assertIn("Disallow: /", robots_text)
+        self.assertNotIn("pre-tracker", html_text)
         parsed = json.loads(data_text)
+        self.assertNotIn("legacy_watched", parsed)
         self.assertEqual(parsed["bounties_2027"]["claimed_count"], 1)
 
 
