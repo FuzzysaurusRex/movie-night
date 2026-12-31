@@ -240,7 +240,12 @@ class MovieNightTestCase(unittest.TestCase):
             ---
         """)
         out_dir = self.root / "docs"
-        write_site(movie_dir=str(self.root), docs_dir=out_dir)
+        write_site(
+            movie_dir=str(self.root),
+            docs_dir=out_dir,
+            fetch_omdb=False,
+            omdb_cache_path=self.root / "omdb_cache.json",
+        )
         data_text = (out_dir / "data.json").read_text(encoding="utf-8")
         html_text = (out_dir / "index.html").read_text(encoding="utf-8")
         robots_text = (out_dir / "robots.txt").read_text(encoding="utf-8")
@@ -253,6 +258,84 @@ class MovieNightTestCase(unittest.TestCase):
         parsed = json.loads(data_text)
         self.assertNotIn("legacy_watched", parsed)
         self.assertEqual(parsed["bounties_2027"]["claimed_count"], 1)
+
+    def test_omdb_enrichment_and_next_blurb(self) -> None:
+        _write_movie(self.root, "Rated Hit (2025).md", """\
+            ---
+            event: movie-night
+            date: 2027-01-06
+            movie: Rated Hit
+            picker: Alice
+            year: "2025"
+            genre: Sci-Fi
+            id: tt0000001
+            attendance:
+              - "Bob: 9"
+              - "Cara: 8"
+            ---
+
+            **Overview:** Local overview synopsis for Rated Hit.
+        """)
+        _write_movie(self.root, "No RT (2024).md", """\
+            ---
+            event: movie-night
+            date: 2027-01-13
+            movie: No RT
+            picker: Bob
+            year: "2024"
+            genre: Drama
+            id: tt0000002
+            attendance:
+              - "Alice: 5"
+            ---
+        """)
+        cache_path = self.root / "omdb_cache.json"
+        cache_path.write_text(
+            json.dumps({
+                "tt0000001": {"imdb_id": "tt0000001", "imdb_rating": 7.5, "rt_rating": 82, "plot": "OMDb plot"},
+                "tt0000002": {"imdb_id": "tt0000002", "imdb_rating": 7.0, "rt_rating": None, "plot": "No RT plot."},
+                "tt0108358": {"imdb_id": "tt0108358", "imdb_rating": 7.8, "rt_rating": 77, "plot": "Lawman retires."},
+            }),
+            encoding="utf-8",
+        )
+        # First check TBD next_screening stays empty
+        out_dir = self.root / "docs"
+        payload_tbd = write_site(
+            movie_dir=str(self.root),
+            docs_dir=out_dir,
+            fetch_omdb=False,
+            omdb_cache_path=cache_path,
+        )
+        self.assertIsNone(payload_tbd["next_screening"]["imdb_rating"])
+        self.assertIsNone(payload_tbd["next_screening"]["rt_rating"])
+        self.assertEqual(payload_tbd["next_screening"]["plot"], "")
+
+        by_id = {m["imdb_id"]: m for m in payload_tbd["movies"]}
+        self.assertEqual(by_id["tt0000001"]["imdb_rating"], 7.5)
+        self.assertEqual(by_id["tt0000001"]["rt_rating"], 82)
+        self.assertEqual(by_id["tt0000001"]["imdb_delta"], 1.0)
+        self.assertEqual(by_id["tt0000001"]["plot"], "Local overview synopsis for Rated Hit.")
+        self.assertIsNone(by_id["tt0000002"]["rt_rating"])
+        self.assertEqual(by_id["tt0000002"]["imdb_delta"], -2.0)
+        self.assertEqual(by_id["tt0000002"]["plot"], "No RT plot.")
+
+        html_text = (out_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Overperformers (vs IMDb)", html_text)
+        self.assertIn("IMDb &middot; RT &middot; &Delta;", html_text)
+
+        # Now check picked next_screening gets ratings and plot
+        (self.root / "Movie Night Next.md").write_text(
+            NEXT_MD.replace('movie: "TBD"', 'movie: "Tombstone"\n  year: 1993\n  imdb_id: "tt0108358"'),
+            encoding="utf-8",
+        )
+        payload_picked = build_payload(
+            movie_dir=str(self.root),
+            fetch_omdb=False,
+            omdb_cache_path=cache_path,
+        )
+        self.assertEqual(payload_picked["next_screening"]["imdb_rating"], 7.8)
+        self.assertEqual(payload_picked["next_screening"]["rt_rating"], 77)
+        self.assertEqual(payload_picked["next_screening"]["plot"], "Lawman retires.")
 
 
 if __name__ == "__main__":

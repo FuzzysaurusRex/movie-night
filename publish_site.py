@@ -31,6 +31,7 @@ PUBLISH_FILES = [
     ".gitignore",
     "README.md",
     "build_site.py",
+    "omdb_ratings.py",
     "publish_site.py",
     "template.html",
     "docs/index.html",

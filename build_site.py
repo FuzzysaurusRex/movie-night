@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -22,25 +23,57 @@ sys.dont_write_bytecode = True
 
 DEFAULT_MOVIE_DIR = str(Path.home() / "Documents/Everything Else/Projects/Movie Night")
 SKILL_SCRIPTS = Path.home() / ".gemini/config/skills/movie-night-lookup/scripts"
-if str(SKILL_SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SKILL_SCRIPTS))
+REPO_DIR = Path(__file__).resolve().parent
+for _p in (str(SKILL_SCRIPTS), str(REPO_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from movie_lookup import (  # noqa: E402
     DEFAULT_HUB_URL,
     MovieNightEngine,
     _is_competition_record,
 )
+from omdb_ratings import DEFAULT_CACHE_PATH, OMDbCache, make_cache_key  # noqa: E402
 
-REPO_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = REPO_DIR / "template.html"
 DOCS_DIR = REPO_DIR / "docs"
 DATA_PLACEHOLDER = "__MOVIE_NIGHT_DATA__"
+OVERVIEW_RE = re.compile(r"\*\*Overview:\*\*\s*(.+?)(?:\n\s*\n|\Z)", re.S)
 
 
-def _sanitize_movie(rec: Dict[str, Any], bounty_titles: Dict[str, str]) -> Dict[str, Any]:
+def _extract_overview(note_path: Optional[str]) -> Optional[str]:
+    if not note_path:
+        return None
+    p = Path(note_path)
+    if not p.is_file():
+        return None
+    try:
+        text = p.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    m = OVERVIEW_RE.search(text)
+    if not m:
+        return None
+    cleaned = " ".join(m.group(1).strip().split())
+    return cleaned or None
+
+
+def _sanitize_movie(
+    rec: Dict[str, Any],
+    bounty_titles: Dict[str, str],
+    omdb_meta: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     b_slug = rec.get("bounty")
     b_label = bounty_titles.get(b_slug.lower(), b_slug) if isinstance(b_slug, str) else None
     ratings = {str(k): round(float(v), 2) for k, v in (rec.get("ratings") or {}).items()}
+    meta = omdb_meta or {}
+    avg_val = round(rec["avg"], 2) if rec.get("avg") is not None else None
+    imdb_rating = meta.get("imdb_rating")
+    imdb_rating = round(float(imdb_rating), 1) if imdb_rating is not None else None
+    rt_raw = meta.get("rt_rating")
+    rt_rating = int(rt_raw) if rt_raw is not None else None
+    imdb_delta = round(avg_val - imdb_rating, 2) if (avg_val is not None and imdb_rating is not None) else None
+    plot = _extract_overview(rec.get("path")) or str(meta.get("plot") or "").strip()
     return {
         "title": str(rec.get("title") or ""),
         "date": str(rec.get("date") or ""),
@@ -49,9 +82,13 @@ def _sanitize_movie(rec: Dict[str, Any], bounty_titles: Dict[str, str]) -> Dict[
         "director": str(rec.get("director") or "").strip(),
         "genre": str(rec.get("genre") or "").strip(),
         "imdb_id": str(rec.get("id") or "").strip() or None,
+        "imdb_rating": imdb_rating,
+        "rt_rating": rt_rating,
+        "imdb_delta": imdb_delta,
+        "plot": plot,
         "bounty_id": b_slug,
         "bounty_title": b_label,
-        "avg": round(rec["avg"], 2) if rec.get("avg") is not None else None,
+        "avg": avg_val,
         "stdev": round(rec.get("stdev", 0.0), 2),
         "turnout": int(rec.get("turnout", 0)),
         "ratings": ratings,
@@ -137,6 +174,8 @@ def build_payload(
     movie_dir: str = DEFAULT_MOVIE_DIR,
     hub_url: str = DEFAULT_HUB_URL,
     allow_errors: bool = False,
+    fetch_omdb: bool = True,
+    omdb_cache_path: Path = DEFAULT_CACHE_PATH,
 ) -> Dict[str, Any]:
     engine = MovieNightEngine(movie_dir)
     bounties_2027 = engine.get_bounties(year="2027")
@@ -146,8 +185,6 @@ def build_payload(
 
     b_titles = {b["id"].lower(): b["title"] for b in bounties_2027["bounties"]}
     comp_recs = [r for r in engine.records if _is_competition_record(r)]
-    movies = [_sanitize_movie(r, b_titles) for r in reversed(comp_recs)]
-    latest = movies[0] if movies else None
 
     nxt_cfg = engine.load_next_screening()
     sched = nxt_cfg.get("schedule") or {}
@@ -157,6 +194,53 @@ def build_payload(
         nxt["bounty_title"] = b_titles.get(b_id, nxt["bounty_claim"])
     else:
         nxt["bounty_title"] = ""
+
+    omdb_reqs: List[Dict[str, Any]] = []
+    rec_keys: List[str] = []
+    ordered_recs = list(reversed(comp_recs))
+    for r in ordered_recs:
+        k = make_cache_key(r.get("id"), r.get("title"), str(r.get("year") or ""))
+        rec_keys.append(k)
+        omdb_reqs.append({
+            "key": k,
+            "imdb_id": str(r.get("id") or "").strip() or None,
+            "title": str(r.get("title") or "").strip() or None,
+            "year": str(r.get("year") or "").strip() or None,
+        })
+
+    nxt_movie = str(nxt.get("movie") or "").strip()
+    nxt_is_picked = bool(nxt_movie) and nxt_movie.upper() != "TBD"
+    nxt_key: Optional[str] = None
+    if nxt_is_picked:
+        nxt_key = make_cache_key(nxt.get("imdb_id"), nxt_movie, str(nxt.get("year") or ""))
+        omdb_reqs.append({
+            "key": nxt_key,
+            "imdb_id": str(nxt.get("imdb_id") or "").strip() or None,
+            "title": nxt_movie,
+            "year": str(nxt.get("year") or "").strip() or None,
+        })
+
+    omdb_map = OMDbCache(omdb_cache_path).resolve_batch(omdb_reqs, fetch_online=fetch_omdb)
+    movies = [
+        _sanitize_movie(r, b_titles, omdb_map.get(k))
+        for r, k in zip(ordered_recs, rec_keys)
+    ]
+    latest = movies[0] if movies else None
+
+    if nxt_is_picked and nxt_key:
+        n_meta = omdb_map.get(nxt_key) or {}
+        n_imdb = n_meta.get("imdb_rating")
+        n_rt = n_meta.get("rt_rating")
+        nxt["imdb_rating"] = round(float(n_imdb), 1) if n_imdb is not None else None
+        nxt["rt_rating"] = int(n_rt) if n_rt is not None else None
+        explicit_plot = str(nxt.get("plot") or "").strip()
+        nxt["plot"] = explicit_plot or str(n_meta.get("plot") or "").strip()
+        if not nxt.get("imdb_id") and n_meta.get("imdb_id"):
+            nxt["imdb_id"] = n_meta["imdb_id"]
+    else:
+        nxt["imdb_rating"] = None
+        nxt["rt_rating"] = None
+        nxt["plot"] = ""
 
     payload = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
@@ -196,8 +280,16 @@ def write_site(
     template_path: Path = TEMPLATE_PATH,
     hub_url: str = DEFAULT_HUB_URL,
     allow_errors: bool = False,
+    fetch_omdb: bool = True,
+    omdb_cache_path: Path = DEFAULT_CACHE_PATH,
 ) -> Dict[str, Any]:
-    payload = build_payload(movie_dir=movie_dir, hub_url=hub_url, allow_errors=allow_errors)
+    payload = build_payload(
+        movie_dir=movie_dir,
+        hub_url=hub_url,
+        allow_errors=allow_errors,
+        fetch_omdb=fetch_omdb,
+        omdb_cache_path=omdb_cache_path,
+    )
     docs_dir.mkdir(parents=True, exist_ok=True)
 
     json_pretty = json.dumps(payload, indent=2, ensure_ascii=False)
@@ -222,6 +314,7 @@ def main() -> int:
     parser.add_argument("--docs-dir", default=str(DOCS_DIR), help="Output directory for static site")
     parser.add_argument("--url", default=DEFAULT_HUB_URL, help="Public hub URL")
     parser.add_argument("--allow-errors", action="store_true", help="Proceed even if bounty validation reports errors")
+    parser.add_argument("--no-fetch", action="store_true", help="Use cached OMDb metadata only (no network calls)")
     args = parser.parse_args()
 
     payload = write_site(
@@ -229,6 +322,7 @@ def main() -> int:
         docs_dir=Path(args.docs_dir),
         hub_url=args.url,
         allow_errors=args.allow_errors,
+        fetch_omdb=not args.no_fetch,
     )
     b = payload["bounties_2027"]
     print(

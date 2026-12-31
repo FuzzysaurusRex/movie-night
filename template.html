@@ -112,6 +112,31 @@
     }
     .score-badge.big { font-size: 1.5rem; padding: 8px 14px; }
     .score-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .blurb { margin: 12px 0 0; max-width: 72ch; color: #d6dce6; font-size: 0.94rem; line-height: 1.52; }
+    .host-note {
+      margin: 10px 0 0; max-width: 72ch; padding: 6px 12px;
+      border-left: 2px solid rgba(230,170,62,0.45);
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .pill.imdb { border-color: rgba(230,170,62,0.3); background: rgba(230,170,62,0.08); color: var(--text); }
+    .pill.imdb b { color: #f5c518; font-weight: 700; }
+    .pill.rt { border-color: rgba(240,106,106,0.28); background: rgba(240,106,106,0.07); color: var(--text); }
+    .rt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: inline-block; }
+    .rt-dot.fresh { background: #e8554e; }
+    .rt-dot.rotten { background: #5fb05b; }
+    .delta {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 7px; border-radius: 999px;
+      font-family: var(--mono); font-size: 0.74rem; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta.up { color: #7be3bc; background: var(--green-soft); border: 1px solid rgba(56,201,148,0.35); }
+    .delta.down { color: #ff9d9d; background: var(--red-soft); border: 1px solid rgba(240,106,106,0.35); }
+    .delta.even { color: var(--muted); background: var(--bg-elev-2); border: 1px solid var(--border); }
+    .ext-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ext-vals { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+    .ext-vals strong { color: #cfd6e2; font-weight: 600; }
+    .legend { font-size: 0.76rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(38,44,59,0.7); }
@@ -225,6 +250,28 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[ch]));
     const fmtScore = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "Unrated" : Number(v).toFixed(2);
+    const fmt1 = (v) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(1);
+    const getDelta = (m) => {
+      if (!m) return null;
+      if (m.imdb_delta !== null && m.imdb_delta !== undefined && !Number.isNaN(Number(m.imdb_delta))) return Number(m.imdb_delta);
+      if (m.avg !== null && m.avg !== undefined && m.imdb_rating !== null && m.imdb_rating !== undefined) {
+        return Number((Number(m.avg) - Number(m.imdb_rating)).toFixed(2));
+      }
+      return null;
+    };
+    const deltaHtml = (d, suffix = "") => {
+      if (d === null || d === undefined || Number.isNaN(Number(d))) return "";
+      const r = Number(Number(d).toFixed(1));
+      const cls = r >= 0.5 ? "up" : (r <= -0.5 ? "down" : "even");
+      const sign = r > 0 ? "+" : "";
+      return `<span class="delta ${cls}" title="Room average minus IMDb rating">${sign}${r.toFixed(1)}${esc(suffix)}</span>`;
+    };
+    const rtPillHtml = (rt) => {
+      if (rt === null || rt === undefined || Number.isNaN(Number(rt))) return "";
+      const num = Number(rt);
+      const dot = num >= 60 ? "fresh" : "rotten";
+      return `<span class="pill rt"><span class="rt-dot ${dot}" aria-hidden="true"></span>RT <strong>${esc(num)}%</strong></span>`;
+    };
     const imdbUrl = (id, title, year) => id
       ? `https://www.imdb.com/title/${encodeURIComponent(id)}/`
       : `https://www.imdb.com/find/?q=${encodeURIComponent([title, year].filter(Boolean).join(" "))}`;
@@ -300,7 +347,8 @@
         ? `<span class="pill gold">Bounty: ${esc(nxt.bounty_title)}</span>`
         : "";
       const links = isTbd ? "" : `
-        <a class="pill" href="${imdbUrl(nxt.imdb_id, nxt.movie, nxt.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
+        <a class="pill imdb" href="${imdbUrl(nxt.imdb_id, nxt.movie, nxt.year)}" target="_blank" rel="noopener noreferrer"><b>IMDb</b>${nxt.imdb_rating != null ? ` ${fmt1(nxt.imdb_rating)}` : ""} &nearr;</a>
+        ${rtPillHtml(nxt.rt_rating)}
         <a class="pill" href="${lbUrl(nxt.movie, nxt.year)}" target="_blank" rel="noopener noreferrer">Letterboxd &nearr;</a>
       `;
 
@@ -311,6 +359,7 @@
         <tr><td class="num">${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td class="num">${esc(r.credits)}</td><td>${esc(r.last_picked)}</td></tr>
       `).join("");
 
+      const latestBench = latest && (latest.imdb_rating != null || latest.rt_rating != null);
       const latestHtml = latest ? `
         <div class="card">
           <h2>Latest Screening</h2>
@@ -321,15 +370,24 @@
                 ${esc(latest.date)} &middot; Pick: <strong>${esc(latest.picker || "Group")}</strong>
                 ${latest.bounty_title ? ` &middot; <span class="pill gold" style="padding:2px 8px;font-size:0.72rem;">${esc(latest.bounty_title)}</span>` : ""}
               </div>
+              ${latestBench ? `
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;">
+                  ${latest.imdb_rating != null ? `<a class="pill imdb" href="${imdbUrl(latest.imdb_id, latest.title, latest.year)}" target="_blank" rel="noopener noreferrer"><b>IMDb</b> ${fmt1(latest.imdb_rating)}</a>` : ""}
+                  ${rtPillHtml(latest.rt_rating)}
+                  ${deltaHtml(getDelta(latest), " vs IMDb")}
+                </div>` : ""}
             </div>
-            <span class="score-badge big">${fmtScore(latest.avg)}</span>
+            <div style="text-align:right;">
+              <span class="score-badge big">${fmtScore(latest.avg)}</span>
+              ${latestBench ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:4px;">Room avg (${esc(Object.keys(latest.ratings || {}).length)} ballots)</div>` : ""}
+            </div>
           </div>
           <div class="score-pills">
             ${Object.entries(latest.ratings || {}).map(([name, sc]) =>
               `<span class="pill">${esc(name)}: <strong>${esc(sc)}</strong></span>`).join("")}
           </div>
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-            <a class="pill" href="${imdbUrl(latest.imdb_id, latest.title, latest.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
+            ${latest.imdb_rating == null ? `<a class="pill" href="${imdbUrl(latest.imdb_id, latest.title, latest.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>` : ""}
             <a class="pill" href="${lbUrl(latest.title, latest.year)}" target="_blank" rel="noopener noreferrer">Letterboxd &nearr;</a>
           </div>
         </div>
@@ -345,7 +403,8 @@
                 <span>Picker: <strong style="color:var(--text);">${esc(nxt.picker || "TBD")}</strong></span>
                 ${rtPill} ${bountyPill} ${links}
               </div>
-              ${nxt.note ? `<p style="margin:10px 0 0;color:#d6dce6;font-size:0.92rem;">${esc(nxt.note)}</p>` : ""}
+              ${!isTbd && nxt.plot ? `<p class="blurb">${esc(nxt.plot)}</p>` : ""}
+              ${nxt.note ? `<div class="host-note">${esc(nxt.note)}</div>` : ""}
             </div>
           </div>
         </div>
@@ -475,29 +534,40 @@
         if (wSort === "date_asc") return (a.date || "").localeCompare(b.date || "");
         if (wSort === "avg_desc") return (b.avg ?? -1) - (a.avg ?? -1);
         if (wSort === "avg_asc") return (a.avg ?? 99) - (b.avg ?? 99);
+        if (wSort === "delta_desc") return (getDelta(b) ?? -99) - (getDelta(a) ?? -99);
+        if (wSort === "delta_asc") return (getDelta(a) ?? 99) - (getDelta(b) ?? 99);
         return a.title.localeCompare(b.title);
       });
 
       const bodyHtml = rows.map((m) => {
         const key = `${m.date}-${m.title}`;
         const isOpen = expandedMovies.has(key);
+        const d = getDelta(m);
+        const rtTxt = m.rt_rating != null ? `${esc(m.rt_rating)}%` : "&mdash;";
         const mainRow = `
           <tr class="movie-row" data-key="${esc(key)}">
-            <td>${esc(m.date)}</td>
+            <td style="white-space:nowrap;">${esc(m.date)}</td>
             <td><strong>${esc(m.title)}</strong>${m.year ? ` <span style="color:var(--muted);">(${esc(m.year)})</span>` : ""}${m.bounty_title ? ` <span class="pill gold" style="padding:1px 7px;font-size:0.68rem;">${esc(m.bounty_title)}</span>` : ""}</td>
             <td>${esc(m.picker || "Group")}</td>
             <td class="num"><span class="score-badge">${fmtScore(m.avg)}</span></td>
+            <td class="num"><span class="ext-cell"><span class="ext-vals"><strong>${fmt1(m.imdb_rating)}</strong> &middot; ${rtTxt}</span>${deltaHtml(d)}</span></td>
             <td class="num">${esc(m.turnout)}</td>
           </tr>
         `;
         if (!isOpen) return mainRow;
         const ratingsPills = Object.entries(m.ratings || {}).map(([n, sc]) => `<span class="pill">${esc(n)}: <strong>${esc(sc)}</strong></span>`).join("");
         return mainRow + `
-          <tr class="movie-detail"><td colspan="5">
-            <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;">
-              <div>
+          <tr class="movie-detail"><td colspan="6">
+            <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-start;">
+              <div style="max-width:72ch;">
                 <div><strong>Director:</strong> ${esc(m.director || "Unknown")} &nbsp;&middot;&nbsp; <strong>Genre:</strong> ${esc(m.genre || "Unknown")}</div>
-                <div class="score-pills" style="margin-top:8px;">${ratingsPills || '<span class="muted">No ballots logged.</span>'}</div>
+                ${m.plot ? `<p style="margin:6px 0 8px;color:#cfd6e2;line-height:1.45;">${esc(m.plot)}</p>` : ""}
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;">
+                  <span class="pill imdb"><b>IMDb</b> ${fmt1(m.imdb_rating)}</span>
+                  ${m.rt_rating != null ? rtPillHtml(m.rt_rating) : `<span class="pill muted">RT: No score</span>`}
+                  ${deltaHtml(d, " vs IMDb")}
+                </div>
+                <div class="score-pills" style="margin-top:4px;">${ratingsPills || '<span class="muted">No ballots logged.</span>'}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <a class="pill" href="${imdbUrl(m.imdb_id, m.title, m.year)}" target="_blank" rel="noopener noreferrer">IMDb &nearr;</a>
@@ -526,14 +596,22 @@
               <option value="date_asc" ${wSort === "date_asc" ? "selected" : ""}>Oldest First</option>
               <option value="avg_desc" ${wSort === "avg_desc" ? "selected" : ""}>Highest Rated</option>
               <option value="avg_asc" ${wSort === "avg_asc" ? "selected" : ""}>Lowest Rated</option>
+              <option value="delta_desc" ${wSort === "delta_desc" ? "selected" : ""}>Overperformers (vs IMDb)</option>
+              <option value="delta_asc" ${wSort === "delta_asc" ? "selected" : ""}>Letdowns (vs IMDb)</option>
               <option value="title" ${wSort === "title" ? "selected" : ""}>Title A&ndash;Z</option>
             </select>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Movie</th><th>Picker</th><th class="num">Avg</th><th class="num">Room</th></tr></thead>
-              <tbody>${bodyHtml || '<tr><td colspan="5" class="empty">No matches &mdash; safe to bring!</td></tr>'}</tbody>
+              <thead><tr><th>Date</th><th>Movie</th><th>Picker</th><th class="num">Avg</th><th class="num">IMDb &middot; RT &middot; &Delta;</th><th class="num">Room</th></tr></thead>
+              <tbody>${bodyHtml || '<tr><td colspan="6" class="empty">No matches &mdash; safe to bring!</td></tr>'}</tbody>
             </table>
+          </div>
+          <div class="legend">
+            <span>&Delta; = Room Avg &minus; IMDb (both 0&ndash;10 scale)</span>
+            <span class="delta up">+0.5+</span><span>beat expectation</span>
+            <span class="delta even">&plusmn;0.4</span><span>in line</span>
+            <span class="delta down">&minus;0.5&minus;</span><span>below expectation</span>
           </div>
         </div>
       `;
