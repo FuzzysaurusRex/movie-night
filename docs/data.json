@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27 21:23 UTC",
+  "generated_at": "2026-12-31 15:21 UTC",
   "hub_url": "https://fuzzysaurusrex.github.io/movie-night/",
   "schedule": {
     "day": "Wednesday",
@@ -18,13 +18,13 @@
   "next_screening": {
     "date": "2027-01-13",
     "picker": "Jake",
-    "movie": "TBD",
-    "year": "",
-    "runtime_min": null,
-    "imdb_id": "",
-    "bounty_claim": "",
+    "movie": "Tombstone",
+    "year": 1993,
+    "runtime_min": 130,
+    "imdb_id": "tt0108358",
+    "bounty_claim": "western",
     "note": "First Wednesday Movie Night of 2027! Jake kicks off the season, then back to normal credit rotation. 2027 Bounty Board is live.",
-    "bounty_title": ""
+    "bounty_title": "Western / Neo-Western"
   },
   "latest_screening": {
     "title": "Redline",
